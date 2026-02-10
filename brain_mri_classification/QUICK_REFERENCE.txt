@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""
+QUICK REFERENCE CARD
+Essential information and commands at a glance
+"""
+
+QUICK_REFERENCE = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                      BRAIN MRI CLASSIFICATION PROJECT                      ║
+║                            QUICK REFERENCE                                 ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─ INSTALLATION ─────────────────────────────────────────────────────────────┐
+│                                                                             │
+│  1. Install dependencies:                                                  │
+│     pip install -r requirements.txt                                        │
+│                                                                             │
+│  2. Configure Kaggle API:                                                  │
+│     - Download kaggle.json from https://www.kaggle.com/account             │
+│     - Windows: Copy to C:\\Users\\[user]\\.kaggle\\                        │
+│     - Linux/Mac: Copy to ~/.kaggle/ and chmod 600 kaggle.json             │
+│                                                                             │
+│  3. Run project:                                                           │
+│     python main.py          (Full pipeline)                               │
+│     python quickstart.py    (Quick setup)                                 │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ PROJECT STRUCTURE ────────────────────────────────────────────────────────┐
+│                                                                             │
+│  Core Files:                                                               │
+│    main.py              → Entry point (orchestrates everything)           │
+│    config.py            → Configuration (all constants here)              │
+│    model.py             → Neural network architecture                     │
+│    dataset.py           → Data loading & preprocessing                    │
+│    train.py             → Training loop                                   │
+│    evaluate.py          → Evaluation metrics & plots                      │
+│    explainability.py    → Grad-CAM visualization                          │
+│                                                                             │
+│  Data Preparation:                                                        │
+│    download_data.py     → Download from Kaggle                            │
+│    generate_metadata.py → Create synthetic patient data                   │
+│                                                                             │
+│  Documentation:                                                           │
+│    README.md            → Full documentation                              │
+│    PROJECT_SUMMARY.txt  → Interview guide                                 │
+│    ARCHITECTURE.txt     → Technical deep dive                             │
+│    SETUP.txt            → Installation & troubleshooting                  │
+│                                                                             │
+│  Directories:                                                             │
+│    data/raw/            → Downloaded dataset                              │
+│    data/processed/      → Metadata CSV                                    │
+│    outputs/plots/       → Evaluation plots                                │
+│    outputs/grad_cam/    → Grad-CAM visualizations                         │
+│    outputs/models/      → Trained model weights                           │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ KEY COMMANDS ─────────────────────────────────────────────────────────────┐
+│                                                                             │
+│  Run full pipeline:                                                        │
+│    python main.py                                                          │
+│                                                                             │
+│  Download dataset only:                                                    │
+│    python download_data.py                                                 │
+│                                                                             │
+│  Generate metadata only:                                                   │
+│    python generate_metadata.py                                             │
+│                                                                             │
+│  Quick setup:                                                              │
+│    python quickstart.py                                                    │
+│                                                                             │
+│  Check PyTorch:                                                            │
+│    python -c \"import torch; print(torch.__version__)\"                     │
+│                                                                             │
+│  Check GPU availability:                                                   │
+│    python -c \"import torch; print(torch.cuda.is_available())\"             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ CONFIGURATION PARAMETERS ─────────────────────────────────────────────────┐
+│                                                                             │
+│  Training:                                                                 │
+│    NUM_EPOCHS = 50          (Number of training passes)                   │
+│    BATCH_SIZE = 32          (Samples per batch)                           │
+│    LEARNING_RATE = 1e-3     (Adam optimizer learning rate)                │
+│    WEIGHT_DECAY = 1e-4      (L2 regularization)                           │
+│                                                                             │
+│  Model:                                                                    │
+│    IMAGE_EMBEDDING_DIM = 512        (CNN output size)                     │
+│    METADATA_EMBEDDING_DIM = 64      (MLP output size)                     │
+│    FUSION_HIDDEN_DIM = 256          (Fusion layer size)                   │
+│    DROPOUT_RATE = 0.3               (Regularization)                      │
+│                                                                             │
+│  Data:                                                                     │
+│    IMAGE_SIZE = 224         (MRI image resolution)                        │
+│    TRAIN_SPLIT = 0.70       (Training set percentage)                     │
+│    VAL_SPLIT = 0.15         (Validation set percentage)                   │
+│    TEST_SPLIT = 0.15        (Test set percentage)                         │
+│    RANDOM_SEED = 42         (Reproducibility)                             │
+│                                                                             │
+│  All in: config.py                                                         │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ MODEL ARCHITECTURE AT A GLANCE ───────────────────────────────────────────┐
+│                                                                             │
+│  IMAGE BRANCH:                                                             │
+│    Input: MRI image (224×224×3)                                           │
+│    Network: ResNet18 (pretrained on ImageNet)                             │
+│    Output: 512-dimensional embedding                                      │
+│                                                                             │
+│  METADATA BRANCH:                                                          │
+│    Input: 5 features (age, sex, symptoms)                                 │
+│    Network: 3-layer MLP (5→128→64→64)                                     │
+│    Output: 64-dimensional embedding                                       │
+│                                                                             │
+│  FUSION & CLASSIFICATION:                                                  │
+│    Concatenate: [512 + 64] = 576 dimensions                               │
+│    FC Layer: 576→256→128→4                                                │
+│    Output: Softmax probabilities for 4 classes                            │
+│                                                                             │
+│  Total Parameters: ~11.5 million                                          │
+│  Trainable Layers: ~11.7 million                                          │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ EXPECTED PERFORMANCE ─────────────────────────────────────────────────────┐
+│                                                                             │
+│  Metrics (varies with data):                                               │
+│    Accuracy: 70-85%                                                        │
+│    ROC-AUC: 0.85-0.95 per class                                           │
+│    Training Time:                                                          │
+│      - CPU: 1-3 hours                                                     │
+│      - GPU: 10-30 minutes                                                 │
+│                                                                             │
+│  Output Files:                                                             │
+│    ✓ plots/training_curves.png (loss & accuracy)                          │
+│    ✓ plots/confusion_matrix.png (prediction breakdown)                    │
+│    ✓ plots/roc_curves.png (ROC curves all classes)                        │
+│    ✓ grad_cam/grad_cam_sample_*.png (8 visualizations)                    │
+│    ✓ models/best_model.pth (trained weights)                              │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ INTERVIEW KEY POINTS ─────────────────────────────────────────────────────┐
+│                                                                             │
+│  What makes this project strong:                                           │
+│    ✓ Multimodal learning (images + metadata)                              │
+│    ✓ Transfer learning (ResNet18 pretrained)                              │
+│    ✓ Explainability (Grad-CAM)                                            │
+│    ✓ Production code quality                                              │
+│    ✓ Comprehensive evaluation                                             │
+│    ✓ Full ML pipeline (data → insights)                                   │
+│                                                                             │
+│  Points to emphasize:                                                      │
+│    • Why multimodal? Different data types need different processing      │
+│    • Why Grad-CAM? Medical AI requires explainability                    │
+│    • Why ResNet18? Balance efficiency with accuracy                      │
+│    • Why 70/15/15 split? Proper evaluation practice                      │
+│    • This is portfolio only, not medical tool                            │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ TROUBLESHOOTING ──────────────────────────────────────────────────────────┐
+│                                                                             │
+│  Problem: ModuleNotFoundError                                              │
+│  Solution: pip install -r requirements.txt                                │
+│                                                                             │
+│  Problem: kaggle.json not found                                            │
+│  Solution: Download from https://www.kaggle.com/account                   │
+│            Place in ~/.kaggle/ (Linux/Mac) or                            │
+│            C:\\Users\\[user]\\.kaggle\\ (Windows)                          │
+│                                                                             │
+│  Problem: CUDA out of memory                                               │
+│  Solution: Reduce BATCH_SIZE in config.py (try 16)                        │
+│                                                                             │
+│  Problem: Very slow training                                               │
+│  Solution: Make sure using GPU (should auto-detect)                       │
+│            Check: print(torch.cuda.is_available())                        │
+│                                                                             │
+│  Problem: No images found                                                  │
+│  Solution: Dataset download failed                                         │
+│            Run: python download_data.py (manually check)                  │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ READING GUIDE ────────────────────────────────────────────────────────────┐
+│                                                                             │
+│  Start here:                                                               │
+│    1. README.md          ← Overview and setup                              │
+│    2. SETUP.txt          ← Installation details                            │
+│                                                                             │
+│  Understand the code:                                                      │
+│    3. config.py          ← All parameters                                  │
+│    4. main.py            ← Overall flow                                    │
+│    5. model.py           ← Architecture                                    │
+│    6. dataset.py         ← Data loading                                    │
+│    7. train.py           ← Training loop                                   │
+│    8. evaluate.py        ← Evaluation                                      │
+│    9. explainability.py  ← Grad-CAM                                        │
+│                                                                             │
+│  Deep technical dives:                                                     │
+│    10. ARCHITECTURE.txt  ← Detailed diagrams                               │
+│    11. PROJECT_SUMMARY.txt ← Interview guide                              │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ NEXT STEPS ───────────────────────────────────────────────────────────────┐
+│                                                                             │
+│  1. Run the pipeline:                                                      │
+│     python main.py                                                         │
+│                                                                             │
+│  2. Review the outputs:                                                    │
+│     - Check outputs/plots/ for visualizations                             │
+│     - Check outputs/grad_cam/ for explanations                            │
+│                                                                             │
+│  3. Study the code:                                                        │
+│     - Read through each module                                            │
+│     - Understand why each choice was made                                 │
+│                                                                             │
+│  4. Prepare for interviews:                                                │
+│     - Read PROJECT_SUMMARY.txt                                            │
+│     - Practice explaining each component                                  │
+│     - Be ready to discuss limitations                                     │
+│                                                                             │
+│  5. Experiment:                                                            │
+│     - Change NUM_EPOCHS to 10 and re-run                                  │
+│     - Try different BATCH_SIZE values                                     │
+│     - Modify model architecture and see impact                            │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─ IMPORTANT DISCLAIMERS ────────────────────────────────────────────────────┐
+│                                                                             │
+│  ⚠️  THIS PROJECT IS:                                                      │
+│      • Portfolio demonstration (NOT production software)                   │
+│      • Educational research project (NOT medical device)                   │
+│      • For interview preparation (NOT clinical use)                        │
+│                                                                             │
+│  ⚠️  THIS PROJECT IS NOT:                                                  │
+│      • FDA approved or clinically validated                                │
+│      • Suitable for patient diagnosis                                      │
+│      • Substitute for radiologist review                                   │
+│      • Based on real patient data (metadata is synthetic)                  │
+│                                                                             │
+│  ✓ Always consult medical professionals for actual diagnosis               │
+│  ✓ Use this only to demonstrate ML/DL capabilities                        │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+════════════════════════════════════════════════════════════════════════════════
+                            Happy Learning! 🚀
+════════════════════════════════════════════════════════════════════════════════
+"""
+
+if __name__ == "__main__":
+    print(QUICK_REFERENCE)

@@ -1,0 +1,322 @@
+"""
+INSTALLATION & SETUP GUIDE
+Step-by-step instructions to get the project running.
+"""
+
+# ============================================================================
+# SYSTEM REQUIREMENTS
+# ============================================================================
+
+REQUIREMENTS = """
+SYSTEM REQUIREMENTS:
+- OS: Windows, Linux, or macOS
+- Python: 3.10 or higher
+- Disk space: ~15 GB (for dataset)
+- RAM: 8 GB minimum (16 GB recommended)
+- GPU: Optional (CUDA 11.8+ for faster training)
+"""
+
+# ============================================================================
+# STEP-BY-STEP INSTALLATION
+# ============================================================================
+
+INSTALLATION_STEPS = """
+STEP 1: DOWNLOAD & EXTRACT PROJECT
+────────────────────────────────────────
+1. Clone or download the project
+2. Navigate to the project directory:
+   cd brain_mri_classification
+
+STEP 2: INSTALL PYTHON DEPENDENCIES
+────────────────────────────────────────
+Option A: Using pip
+   pip install -r requirements.txt
+
+Option B: Using conda (if you have conda)
+   conda create -n brainmri python=3.10
+   conda activate brainmri
+   pip install -r requirements.txt
+
+STEP 3: CONFIGURE KAGGLE API
+────────────────────────────────────────
+Required to download the dataset automatically.
+
+1. Create a Kaggle account: https://www.kaggle.com
+2. Go to Settings → API → Create New API Token
+3. This downloads kaggle.json
+4. Place kaggle.json in the correct location:
+
+   Windows:
+   C:\\Users\\[Your Username]\\.kaggle\\kaggle.json
+   
+   Linux/macOS:
+   ~/.kaggle/kaggle.json
+
+5. Set permissions (Linux/macOS only):
+   chmod 600 ~/.kaggle/kaggle.json
+
+STEP 4: VERIFY SETUP
+────────────────────────────────────────
+Run a quick test:
+   python -c "import torch; print(f'PyTorch version: {torch.__version__}')"
+   
+Expected output: "PyTorch version: 2.1.2" (or similar)
+
+STEP 5: RUN THE PROJECT
+────────────────────────────────────────
+Execute the complete pipeline:
+   python main.py
+
+Or use the quick start script:
+   python quickstart.py
+"""
+
+# ============================================================================
+# TROUBLESHOOTING
+# ============================================================================
+
+TROUBLESHOOTING = """
+COMMON ISSUES & SOLUTIONS
+════════════════════════════════════════
+
+Issue: "No module named 'torch'"
+────────────────────────────────────────
+Solution: pip install -r requirements.txt
+Check: python -c "import torch"
+
+Issue: "kaggle.json not found"
+────────────────────────────────────────
+Solution: 
+  1. Download from https://www.kaggle.com/account
+  2. Place in correct directory:
+     - Windows: %USERPROFILE%\\.kaggle\\
+     - Linux/Mac: ~/.kaggle/
+  3. Verify: ls ~/.kaggle/kaggle.json (Linux/Mac)
+
+Issue: "FileNotFoundError: No images found"
+────────────────────────────────────────
+Solution:
+  1. Check internet connection
+  2. Verify Kaggle credentials
+  3. Try downloading manually from:
+     https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset
+  4. Extract to: data/raw/
+
+Issue: "CUDA out of memory" (GPU users)
+────────────────────────────────────────
+Solution: Reduce batch size in config.py
+  BATCH_SIZE = 16  (instead of 32)
+
+Issue: Training is very slow
+────────────────────────────────────────
+Solution:
+  Option A: Use GPU (CUDA auto-detects)
+  Option B: Reduce NUM_EPOCHS in config.py
+  Option C: Reduce BATCH_SIZE for testing
+
+Issue: "No module named 'kaggle'"
+────────────────────────────────────────
+Solution: pip install kaggle
+
+Issue: Windows - "Permission denied"
+────────────────────────────────────────
+Solution: Run PowerShell as Administrator
+  Then: pip install --user -r requirements.txt
+"""
+
+# ============================================================================
+# CONFIGURATION TIPS
+# ============================================================================
+
+CONFIGURATION = """
+CUSTOMIZING THE PROJECT
+════════════════════════════════════════
+
+All settings are in config.py
+
+KEY PARAMETERS:
+
+Training:
+  NUM_EPOCHS = 50              # Increase for better accuracy (slower)
+  BATCH_SIZE = 32              # GPU memory trade-off
+  LEARNING_RATE = 1e-3         # Speed of learning
+  
+Model:
+  IMAGE_EMBEDDING_DIM = 512    # Output size from CNN
+  METADATA_EMBEDDING_DIM = 64  # Output size from metadata MLP
+  
+Paths:
+  DATA_DIR = ...               # Where to store data
+  OUTPUT_DIR = ...             # Where to save results
+  
+Advanced:
+  SUPPRESS_WARNINGS = True     # Hide verbose TensorFlow/etc warnings
+  NUM_WORKERS = 0              # 0 for Windows, increase for Linux
+  
+EXAMPLE: Quick testing
+  NUM_EPOCHS = 5               # Just 5 epochs to test
+  BATCH_SIZE = 16              # Smaller batches
+  IMAGE_SIZE = 128             # Smaller images
+"""
+
+# ============================================================================
+# FILE STRUCTURE
+# ============================================================================
+
+FILE_STRUCTURE = """
+PROJECT FILE STRUCTURE
+════════════════════════════════════════
+
+brain_mri_classification/
+│
+├── config.py                  # Configuration (edit here to customize)
+├── main.py                    # Entry point (run this)
+├── quickstart.py              # Quick setup script
+│
+├── download_data.py           # Download from Kaggle
+├── generate_metadata.py       # Create synthetic patient data
+├── dataset.py                 # Data loading & preprocessing
+├── model.py                   # Neural network architecture
+├── train.py                   # Training loop
+├── evaluate.py                # Evaluation metrics & plots
+├── explainability.py          # Grad-CAM visualization
+├── utils.py                   # Helper functions
+│
+├── requirements.txt           # Dependencies (install with pip)
+├── README.md                  # Full documentation
+├── PROJECT_SUMMARY.txt        # Interview guide
+├── SETUP.txt                  # This file
+│
+├── data/
+│   ├── raw/                      # Downloaded dataset
+│   └── processed/                # Metadata CSV
+│
+└── outputs/
+    ├── plots/                    # Evaluation plots
+    ├── grad_cam/                 # Explainability visualizations
+    └── models/                   # Trained models
+"""
+
+# ============================================================================
+# EXPECTED OUTPUT
+# ============================================================================
+
+EXPECTED_OUTPUT = """
+WHAT TO EXPECT DURING EXECUTION
+════════════════════════════════════════
+
+Console Output:
+  ✓ Dataset verification
+  ✓ Metadata generation
+  ✓ Data loading confirmation
+  ✓ Model initialization
+  ✓ Training progress (epoch by epoch)
+  ✓ Validation metrics
+  ✓ Test set evaluation
+  ✓ Grad-CAM generation
+  ✓ Success summary
+
+Files Created:
+  plots/training_curves.png        → Loss and accuracy graphs
+  plots/confusion_matrix.png       → Classification breakdown
+  plots/roc_curves.png             → AUC curves
+  grad_cam/grad_cam_sample_*.png   → Explainability visualizations
+  models/best_model.pth            → Trained model weights
+
+Time Estimate:
+  CPU only:        1-3 hours
+  GPU (CUDA):      10-30 minutes
+  (Depends on dataset size and machine specs)
+"""
+
+# ============================================================================
+# NEXT STEPS
+# ============================================================================
+
+NEXT_STEPS = """
+AFTER SUCCESSFUL INSTALLATION
+════════════════════════════════════════
+
+1. UNDERSTAND THE CODE
+   Read through these files in order:
+   1. config.py (understand all parameters)
+   2. main.py (see the overall flow)
+   3. model.py (understand architecture)
+   4. explainability.py (understand Grad-CAM)
+
+2. EXPLORE RESULTS
+   Check the outputs/:
+   - Look at training curves
+   - Examine confusion matrix
+   - Study Grad-CAM visualizations
+
+3. MODIFY & EXPERIMENT
+   Try these experiments:
+   - Change NUM_EPOCHS to 10, re-run
+   - Change BATCH_SIZE to 16, re-run
+   - Disable augmentation in dataset.py
+   - Try different LR values
+
+4. PREPARE FOR INTERVIEWS
+   Read PROJECT_SUMMARY.txt for:
+   - Common interview questions
+   - How to explain each part
+   - Key talking points
+   - Practice guide
+
+5. EXTEND THE PROJECT
+   Ideas for expansion:
+   - Implement attention mechanism
+   - Add uncertainty quantification
+   - Try different backbones (EfficientNet)
+   - Implement k-fold cross-validation
+"""
+
+# ============================================================================
+# GETTING HELP
+# ============================================================================
+
+HELP = """
+GETTING HELP
+════════════════════════════════════════
+
+Read the Documentation:
+  - README.md: Full project overview
+  - PROJECT_SUMMARY.txt: Interview guide
+  - Code docstrings: In each .py file
+
+Check Python Version:
+  python --version
+  (Should be 3.10 or higher)
+
+Verify CUDA (if you have GPU):
+  python -c "import torch; print(torch.cuda.is_available())"
+  (Should print: True)
+
+Check Dependencies:
+  pip list | grep -E "torch|torchvision|pandas|numpy"
+
+Review Error Messages:
+  Error messages are usually clear!
+  Google the error message for solutions
+  
+Common Keywords:
+  - "memory" → reduce BATCH_SIZE
+  - "module not found" → pip install [package]
+  - "dataset" → check Kaggle config
+"""
+
+# ============================================================================
+# MAIN
+# ============================================================================
+
+if __name__ == "__main__":
+    print(__doc__)
+    print(REQUIREMENTS)
+    print(INSTALLATION_STEPS)
+    print(TROUBLESHOOTING)
+    print(CONFIGURATION)
+    print(FILE_STRUCTURE)
+    print(EXPECTED_OUTPUT)
+    print(NEXT_STEPS)
+    print(HELP)

@@ -1,0 +1,429 @@
+"""
+ARCHITECTURE VISUALIZATION & REFERENCE
+Complete guide to the model architecture and data flow
+"""
+
+# ============================================================================
+# DATA FLOW DIAGRAM
+# ============================================================================
+
+DATA_FLOW = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                           END-TO-END DATA FLOW                             ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ INPUT LAYER                                                                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   MRI Image (224×224×3)          Patient Metadata (5 features)             │
+│   • Grayscale converted to RGB   • Age (int, 20-80)                        │
+│   • Normalized to [0, 1]         • Sex (0 or 1)                            │
+│                                  • Headache (0 or 1)                        │
+│                                  • Seizure history (0 or 1)                │
+│                                  • Symptom duration (int, weeks)           │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+                                      ↓
+┌──────────────────────────────────────────────────────────┐
+│ IMAGE BRANCH (ResNet18)                                  │
+├──────────────────────────────────────────────────────────┤
+│                                                          │
+│  Input: 224×224×3 RGB image                            │
+│    ↓                                                    │
+│  Conv Block 1: 64 filters                              │
+│    ↓                                                    │
+│  Conv Block 2: 128 filters                             │
+│    ↓                                                    │
+│  Conv Block 3: 256 filters                             │
+│    ↓                                                    │
+│  Conv Block 4: 512 filters  ← We use before pooling   │
+│    ↓                                                    │
+│  Global Avg Pool: 512-dim vector                       │
+│    ↓                                                    │
+│  Projection: Linear(512 → 512)                         │
+│    ↓                                                    │
+│  Image Embedding: 512-dimensional vector              │
+│                                                          │
+│  Why ResNet18?                                          │
+│  ✓ Pretrained on ImageNet (transfer learning)         │
+│  ✓ Efficient (only 11M parameters)                     │
+│  ✓ Works well with limited medical imaging data       │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+      ↓
+      │
+      └─ Image Embedding (512-dim)
+                                    ┌────────────────────────────────────────┐
+                                    │ METADATA BRANCH (MLP)                  │
+                                    ├────────────────────────────────────────┤
+                                    │                                        │
+                                    │  Input: 5 metadata features           │
+                                    │    ↓                                  │
+                                    │  Linear(5 → 128)                      │
+                                    │    ↓                                  │
+                                    │  BatchNorm1d(128)                     │
+                                    │    ↓                                  │
+                                    │  ReLU activation                      │
+                                    │    ↓                                  │
+                                    │  Dropout(0.3)                         │
+                                    │    ↓                                  │
+                                    │  Linear(128 → 64)                     │
+                                    │    ↓                                  │
+                                    │  BatchNorm1d(64)                      │
+                                    │    ↓                                  │
+                                    │  ReLU activation                      │
+                                    │    ↓                                  │
+                                    │  Dropout(0.3)                         │
+                                    │    ↓                                  │
+                                    │  Metadata Embedding (64-dim)          │
+                                    │                                        │
+                                    │  Why simple MLP?                      │
+                                    │  ✓ Metadata is low-dimensional       │
+                                    │  ✓ Avoid overfitting                 │
+                                    │  ✓ Fast computation                  │
+                                    │                                        │
+                                    └────────────────────────────────────────┘
+                                          ↓
+                                          ↓
+                            Metadata Embedding (64-dim)
+
+                                      ↓
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ FUSION LAYER                                                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Image Embedding (512)  +  Metadata Embedding (64)                         │
+│           ↓                            ↓                                    │
+│           └────── Concatenate ────────┘                                    │
+│                      ↓                                                      │
+│              Fused Vector (576-dim)                                         │
+│                      ↓                                                      │
+│  Why concatenation?                                                        │
+│  ✓ Simple and interpretable                                                │
+│  ✓ Each modality maintains its learned representation                      │
+│  ✓ Easy to debug and understand                                            │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ CLASSIFICATION HEAD                                                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Fused Vector (576-dim)                                                    │
+│    ↓                                                                        │
+│  Linear(576 → 256)                                                         │
+│    ↓                                                                        │
+│  BatchNorm1d(256)                                                          │
+│    ↓                                                                        │
+│  ReLU activation                                                           │
+│    ↓                                                                        │
+│  Dropout(0.3)                                                              │
+│    ↓                                                                        │
+│  Linear(256 → 128)                                                         │
+│    ↓                                                                        │
+│  BatchNorm1d(128)                                                          │
+│    ↓                                                                        │
+│  ReLU activation                                                           │
+│    ↓                                                                        │
+│  Dropout(0.3)                                                              │
+│    ↓                                                                        │
+│  Linear(128 → 4)  ← Logits for 4 classes                                   │
+│    ↓                                                                        │
+│  Softmax                                                                   │
+│    ↓                                                                        │
+│  Probability Distribution [p_glioma, p_meningioma, p_pituitary, p_no]     │
+│                                                                              │
+│  Why this structure?                                                       │
+│  ✓ Reduces from high (576) to low (4) gradually                           │
+│  ✓ Helps prevent overfitting                                              │
+│  ✓ BatchNorm + Dropout for regularization                                │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ OUTPUT LAYER                                                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Class Prediction:  argmax(probabilities)                                  │
+│  Confidence:        max(probabilities)  ∈ [0, 1]                           │
+│                                                                              │
+│  Example Output:                                                           │
+│  Predicted Class: glioma                                                   │
+│  Confidence: 0.92 (92% sure)                                               │
+│  Probability Distribution:                                                 │
+│    - Glioma:       0.92 ← Selected                                         │
+│    - Meningioma:   0.05                                                    │
+│    - Pituitary:    0.02                                                    │
+│    - No Tumor:     0.01                                                    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+"""
+
+# ============================================================================
+# PARAMETER COUNT
+# ============================================================================
+
+PARAM_COUNT = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                        PARAMETER BREAKDOWN                                 ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+Image Branch (ResNet18):
+  Convolutional layers:      ~11.0 M parameters
+  Projection layer:          ~262 K parameters
+  Subtotal:                  ~11.3 M parameters
+  (Mostly from ImageNet pretraining)
+
+Metadata Branch:
+  Linear(5, 128):            ~768 parameters
+  Linear(128, 64):           ~8.3 K parameters
+  Linear(64, 64):            ~4.2 K parameters
+  Subtotal:                  ~13 K parameters
+  (Tiny compared to image branch)
+
+Classification Head:
+  Linear(576, 256):          ~147 K parameters
+  Linear(256, 128):          ~33 K parameters
+  Linear(128, 4):            ~516 parameters
+  Subtotal:                  ~181 K parameters
+
+TOTAL PARAMETERS:            ~11.5 MILLION
+
+Key Insight:
+  Most parameters come from ResNet18 (pretrained).
+  Metadata and fusion layers are relatively small.
+  This is intentional—metadata is auxiliary information.
+"""
+
+# ============================================================================
+# GRADIENT FLOW
+# ============================================================================
+
+GRADIENT_FLOW = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                        TRAINING GRADIENT FLOW                              ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+FORWARD PASS (Inference):
+  Input Image & Metadata
+       ↓
+    Image Branch (ResNet18)       Metadata Branch (MLP)
+       ↓                                  ↓
+  Image Embedding (512)      Metadata Embedding (64)
+       ↓                                  ↓
+       └────── Concatenate ──────────────┘
+              ↓
+         Fusion Layer (576-dim)
+              ↓
+         Classification Head
+              ↓
+         Output Logits (4-dim)
+              ↓
+         CrossEntropyLoss
+
+BACKWARD PASS (Training):
+  Loss gradient
+       ↓
+       ↓ Backprop through classification head
+       ↓
+       └─→ Updates FC layers (newly trained)
+              ↓
+       ↓ Backprop through fusion
+       ↓
+       └─→ Image and Metadata branches
+              ↓
+              ├─→ Image Branch
+              │    ├─→ Updates projection layer
+              │    └─→ Fine-tunes ResNet18 (slight updates)
+              │
+              └─→ Metadata Branch
+                   └─→ Updates MLP weights
+
+WHAT GETS TRAINED:
+  ✓ Classification Head (FC layers): Fully trained
+  ✓ Metadata Branch (MLP): Fully trained
+  ✓ Image Branch (ResNet18): Fine-tuned (small learning rate)
+
+WHY THIS MATTERS:
+  - ResNet18 weights are important, we don't want to destroy them
+  - Metadata branch learns from scratch
+  - New classification head adapted to our task
+  - Balanced training across all components
+"""
+
+# ============================================================================
+# COMPUTATIONAL GRAPH
+# ============================================================================
+
+COMPUTATIONAL_GRAPH = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                      PYTORCH COMPUTATION GRAPH                             ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+The model is implemented using PyTorch modules:
+
+class MultimodalBrainMRIClassifier(nn.Module):
+    def __init__(self):
+        self.image_branch = ImageBranch()        # ResNet18 + projection
+        self.metadata_branch = MetadataBranch()  # 3-layer MLP
+        self.classification_head = nn.Sequential(
+            Linear(576, 256), BatchNorm, ReLU, Dropout,
+            Linear(256, 128), BatchNorm, ReLU, Dropout,
+            Linear(128, 4)
+        )
+    
+    def forward(self, image, metadata):
+        image_emb = self.image_branch(image)        # (B, 512)
+        metadata_emb = self.metadata_branch(metadata)  # (B, 64)
+        fused = torch.cat([image_emb, metadata_emb], dim=1)  # (B, 576)
+        logits = self.classification_head(fused)    # (B, 4)
+        return logits
+
+PyTorch automatically:
+  ✓ Builds the computation graph during forward pass
+  ✓ Stores intermediate activations
+  ✓ Computes gradients during backward pass
+  ✓ Updates weights using optimizer
+  
+This is why PyTorch is great for research and production!
+"""
+
+# ============================================================================
+# GRAD-CAM FLOW
+# ============================================================================
+
+GRADCAM_FLOW = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                        GRAD-CAM COMPUTATION FLOW                           ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+OBJECTIVE: Visualize which image regions influence the classification
+
+STEP 1: Hook into target layer
+  Target layer: ResNet18.layer4 (last residual block)
+  Reason: Good balance between detail and semantics
+  
+  Forward Hook:  Capture activations A ∈ ℝ^(C×H×W)
+  Backward Hook: Capture gradients ∂L/∂A ∈ ℝ^(C×H×W)
+
+STEP 2: Forward pass
+  Image → ResNet18.layer4 → Activations captured
+  
+  Activation shape: (B, 512, 7, 7)
+  Where: 
+    B = batch size
+    512 = number of filter channels
+    7×7 = spatial resolution
+
+STEP 3: Backward pass
+  Loss → Compute gradients w.r.t. layer4 → Gradients captured
+  
+  Gradient shape: (B, 512, 7, 7)
+  How much did each filter contribute to the loss?
+
+STEP 4: Compute weights
+  weights[c] = mean_over_spatial(gradients[c])
+  
+  For each channel c:
+    w_c = (1/HW) * Σ ∂L/∂A_c(h,w)
+  
+  Weight shape: (512,) - one weight per channel
+
+STEP 5: Weighted activation
+  CAM = Σ_c (w_c * A_c)
+  
+  Multiply each channel by its weight
+  Sum all weighted channels
+  
+  Result: (7, 7) heatmap
+
+STEP 6: Upscale and visualize
+  Resize from 7×7 to 224×224
+  Normalize to [0, 1]
+  Apply hot colormap (red = important)
+  Overlay on original image with transparency
+
+VISUALIZATION:
+  Original Image  →  [×]  ←  Grad-CAM Heatmap  =  Overlay
+  [red regions = important for prediction]
+
+WHY THIS WORKS:
+  ✓ Gradients tell us sensitivity
+  ✓ Averaging across space = global importance
+  ✓ Weighted sum = focused attention map
+  ✓ Visualization = interpretable results
+"""
+
+# ============================================================================
+# TRAINING DYNAMICS
+# ============================================================================
+
+TRAINING_DYNAMICS = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║                        TRAINING DYNAMICS                                   ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+EPOCH BREAKDOWN (typical training):
+
+Epoch 1-5 (Early Training):
+  Loss: High, noisy
+  Accuracy: Low, improving rapidly
+  Behavior: Large gradient updates
+  Why: Random weight initialization, much to learn
+
+Epoch 6-20 (Active Learning):
+  Loss: Decreasing steadily
+  Accuracy: Improving consistently
+  Behavior: Moderate gradient updates
+  Why: Model learning main patterns
+
+Epoch 21-40 (Refinement):
+  Loss: Slowly decreasing
+  Accuracy: Plateauing around peak
+  Behavior: Small gradient updates
+  Why: Fine-tuning, chasing harder examples
+
+Epoch 41-50 (Convergence):
+  Loss: Stable (may fluctuate)
+  Accuracy: Mostly flat or slight decrease
+  Behavior: Tiny gradient updates
+  Why: Model converged, possible overfitting
+  Solution: Use best model from validation
+
+BEST MODEL SELECTION:
+  Best model = Highest validation accuracy
+  Not the last epoch (usually overfits)
+  Saved and restored after training
+
+LEARNING CURVES:
+  Should see:
+  ✓ Training loss decreasing
+  ✓ Validation loss decreasing (but noisier)
+  ✓ Training accuracy increasing
+  ✓ Validation accuracy increasing
+  ✓ Gap between train/val grows slightly (normal)
+
+RED FLAGS:
+  ✗ Both losses increasing → Learning rate too high
+  ✗ Losses flat → Learning rate too low
+  ✗ Validation loss rising while training falls → Overfitting
+  ✗ Validation accuracy plateaus early → Model too simple or bad data
+"""
+
+# ============================================================================
+# MAIN
+# ============================================================================
+
+if __name__ == "__main__":
+    print(__doc__)
+    print(DATA_FLOW)
+    print(PARAM_COUNT)
+    print(GRADIENT_FLOW)
+    print(COMPUTATIONAL_GRAPH)
+    print(GRADCAM_FLOW)
+    print(TRAINING_DYNAMICS)
